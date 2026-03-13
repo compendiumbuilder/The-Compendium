@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Compendium</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Jost:wght@200;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #b8c4cc;
+      --bg-light: #cdd6db;
+      --fg: #ffffff;
+      --fg-dim: rgba(255,255,255,0.65);
+      --fg-subtle: rgba(255,255,255,0.38);
+      --accent: #ffffff;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      background: var(--bg);
+      font-family: 'Jost', sans-serif;
+      font-weight: 300;
+      color: var(--fg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: none;
+    }
+
+    /* ── Atmospheric background ── */
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .bg-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.35;
+    }
+
+    .bg-blob-1 {
+      width: 700px;
+      height: 700px;
+      background: radial-gradient(circle, #8fa9b8, transparent 70%);
+      top: -150px;
+      left: -200px;
+      animation: driftA 18s ease-in-out infinite alternate;
+    }
+
+    .bg-blob-2 {
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, #a2b5bf, transparent 70%);
+      bottom: -100px;
+      right: -100px;
+      animation: driftB 22s ease-in-out infinite alternate;
+    }
+
+    .bg-blob-3 {
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, #c8d4d9, transparent 70%);
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      animation: driftC 15s ease-in-out infinite alternate;
+    }
+
+    /* Noise overlay */
+    .noise {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-size: 200px 200px;
+      pointer-events: none;
+    }
+
+    /* Ghost asterisks in background */
+    .ghost-marks {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .ghost-mark {
+      position: absolute;
+      color: rgba(255,255,255,0.06);
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      line-height: 1;
+      user-select: none;
+      animation: ghostFade 8s ease-in-out infinite alternate;
+    }
+
+    .ghost-mark:nth-child(1) { font-size: 260px; top: 10%; left: 5%;  animation-delay: 0s; }
+    .ghost-mark:nth-child(2) { font-size: 180px; top: 50%; left: 70%; animation-delay: 2s; }
+    .ghost-mark:nth-child(3) { font-size: 320px; top: 60%; left: 20%; animation-delay: 4s; }
+
+    /* ── Custom cursor ── */
+    .cursor {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      background: var(--fg);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.08s ease, width 0.2s ease, height 0.2s ease, opacity 0.2s ease;
+      mix-blend-mode: overlay;
+    }
+
+    .cursor-ring {
+      position: fixed;
+      width: 32px;
+      height: 32px;
+      border: 1px solid rgba(255,255,255,0.5);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.18s ease, width 0.25s ease, height 0.25s ease, opacity 0.25s ease;
+    }
+
+    /* ── Main content ── */
+    .page {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Top tagline */
+    .tagline-top {
+      position: fixed;
+      top: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: var(--fg-dim);
+      text-transform: none;
+      font-weight: 200;
+      opacity: 0;
+      animation: fadeIn 1.2s ease forwards 0.3s;
+    }
+
+    /* Bottom tagline */
+    .tagline-bottom {
+      position: fixed;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: var(--fg-dim);
+      font-weight: 200;
+      opacity: 0;
+      animation: fadeIn 1.2s ease forwards 1.6s;
+    }
+
+    /* ── Logo lockup ── */
+    .logo-lockup {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      opacity: 0;
+      animation: riseIn 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.6s;
+    }
+
+    .logo-word {
+      font-family: 'Jost', sans-serif;
+      font-weight: 200;
+      font-size: clamp(22px, 3.5vw, 44px);
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--fg);
+    }
+
+    /* ── Asterisk mark ── */
+    .asterisk-wrap {
+      position: relative;
+      width: clamp(56px, 6vw, 90px);
+      height: clamp(56px, 6vw, 90px);
+      flex-shrink: 0;
+    }
+
+    .asterisk-svg {
+      width: 100%;
+      height: 100%;
+      animation: spinSlow 30s linear infinite;
+      transform-origin: center;
+    }
+
+    /* Hover: pause spin, glow */
+    .logo-lockup:hover .asterisk-svg {
+      animation-play-state: paused;
+      filter: drop-shadow(0 0 14px rgba(255,255,255,0.6));
+    }
+
+    /* ── Enter CTA ── */
+    .enter-btn {
+      margin-top: 52px;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Jost', sans-serif;
+      font-weight: 300;
+      font-size: 11px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--fg-dim);
+      text-decoration: none;
+      opacity: 0;
+      animation: fadeIn 1s ease forwards 2s;
+      transition: color 0.3s ease, gap 0.3s ease;
+      position: relative;
+    }
+
+    .enter-btn::after {
+      content: '';
+      display: block;
+      width: 32px;
+      height: 1px;
+      background: var(--fg-dim);
+      transition: width 0.4s ease, background 0.3s ease;
+    }
+
+    .enter-btn:hover {
+      color: var(--fg);
+      gap: 18px;
+    }
+
+    .enter-btn:hover::after {
+      width: 52px;
+      background: var(--fg);
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    @keyframes driftA {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(60px, 40px) scale(1.1); }
+    }
+
+    @keyframes driftB {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(-50px, -60px) scale(1.08); }
+    }
+
+    @keyframes driftC {
+      from { transform: translate(-50%, -50%) scale(1); }
+      to   { transform: translate(-50%, -50%) scale(1.15); }
+    }
+
+    @keyframes ghostFade {
+      from { opacity: 0.03; }
+      to   { opacity: 0.09; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Custom cursor -->
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursor-ring"></div>
+
+  <!-- Background -->
+  <div class="bg-layer">
+    <div class="bg-blob bg-blob-1"></div>
+    <div class="bg-blob bg-blob-2"></div>
+    <div class="bg-blob bg-blob-3"></div>
+  </div>
+  <div class="noise"></div>
+
+  <!-- Ghost asterisks -->
+  <div class="ghost-marks">
+    <span class="ghost-mark">✳</span>
+    <span class="ghost-mark">✳</span>
+    <span class="ghost-mark">✳</span>
+  </div>
+
+  <!-- Top label -->
+  <p class="tagline-top">A type of second brain.</p>
+
+  <!-- Main -->
+  <main class="page">
+    <div class="logo-lockup">
+      <span class="logo-word">The</span>
+
+      <div class="asterisk-wrap">
+        <svg class="asterisk-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- 8 arms -->
+          <line x1="50" y1="8"  x2="50" y2="92" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="8"  y1="50" x2="92" y2="50" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="21.7" y1="21.7" x2="78.3" y2="78.3" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="78.3" y1="21.7" x2="21.7" y2="78.3" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <span class="logo-word">Compendium</span>
+    </div>
+
+    <a class="enter-btn" href="#">Enter</a>
+  </main>
+
+  <!-- Bottom label -->
+  <p class="tagline-bottom">Hand-picked brands, places and more.</p>
+
+  <script>
+    const cursor = document.getElementById('cursor');
+    const ring   = document.getElementById('cursor-ring');
+
+    let mx = window.innerWidth / 2;
+    let my = window.innerHeight / 2;
+    let rx = mx, ry = my;
+
+    document.addEventListener('mousemove', e => {
+      mx = e.clientX;
+      my = e.clientY;
+      cursor.style.left = mx + 'px';
+      cursor.style.top  = my + 'px';
+    });
+
+    // Lagged ring
+    (function loop() {
+      rx += (mx - rx) * 0.12;
+      ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px';
+      ring.style.top  = ry + 'px';
+      requestAnimationFrame(loop);
+    })();
+
+    // Scale ring on hover
+    document.querySelectorAll('a, button').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        ring.style.width  = '56px';
+        ring.style.height = '56px';
+        ring.style.opacity = '0.4';
+      });
+      el.addEventListener('mouseleave', () => {
+        ring.style.width  = '32px';
+        ring.style.height = '32px';
+        ring.style.opacity = '1';
+      });
+    });
+  </script>
+
+</body>
+</html>
